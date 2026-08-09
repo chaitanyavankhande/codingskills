@@ -1,0 +1,111 @@
+---
+name: feature-development-workflow
+description: Use at the START of any new feature, bug fix, or change request driven by a business requirement — before writing any code. Governs the end-to-end process: understand the requirement, ask clarifying questions instead of assuming, investigate the existing frontend/backend code, produce a change plan, STOP for explicit user approval, then implement using the coding/testing/security skills, then self-review. Trigger this whenever the user describes a feature, bug, or requirement in prose rather than asking for a specific isolated code snippet.
+---
+
+# Feature Development Workflow
+
+This is a **process skill**, not a technical-reference skill — it doesn't contain testing/coding/security rules itself, it sequences the other skills at the right stage and enforces two non-negotiable gates. Read `/AGENTS.md` for the full skill index this file calls into.
+
+## The Process
+
+```
+1. UNDERSTAND  →  2. INVESTIGATE  →  3. PLAN  →  4. GATE (STOP) → 5. IMPLEMENT  →  6. SELF-REVIEW
+```
+
+### 1. Understand
+
+Read the requirement as given. Identify anything ambiguous: unclear acceptance criteria, unstated edge cases, unclear scope boundaries, conflicting or missing information.
+
+**Rule: never assume. Ask.** If a requirement says "let users cancel their order" — what happens to a shipped order? Is there a time window? Does it need admin approval above a certain value? Don't silently pick an interpretation and proceed — ask.
+
+Exception: trivial, unambiguous requirements ("fix this typo in the error message") don't need a clarification round — use judgment on when ambiguity is real versus when asking would just be friction for its own sake.
+
+### 2. Investigate
+
+Read the actual frontend and backend code relevant to the requirement before proposing anything:
+- Find the exact files/modules/functions that will need to change.
+- Understand existing patterns already in use in this area of the codebase (don't introduce a new pattern where a consistent one already exists — see `/skills/code-review-standards.md` on consistency).
+- Identify what the change touches: API contract? Database schema? Both frontend and backend? Existing tests that will need updating?
+
+List out the concrete files/modules identified — this list feeds directly into the plan.
+
+### 3. Plan
+
+Produce a change plan and present it to the user before writing any code:
+
+```markdown
+## Change Plan: [requirement summary]
+
+**Scope:** [what this change does and explicitly does NOT do]
+
+**Files/modules affected:**
+- `OrderService.java` — add cancellation eligibility check
+- `OrderController.java` — new endpoint POST /orders/{id}/cancellations
+- `CancelOrderRequest.tsx` — new UI action + confirmation dialog
+
+**API changes:** [new/changed endpoints, request/response shape — see /skills/api-design-standards.md]
+**Database changes:** [new columns/tables, migration needed — see /skills/database-migration-standards.md]
+**Test impact:** [what needs unit/integration test coverage — see /skills/testing-overview.md]
+**Open questions / assumptions:** [anything still uncertain, called out explicitly]
+```
+
+The plan should be concrete enough that the user can say yes/no/adjust — not so vague it's just a restatement of the requirement.
+
+### 4. Gate — STOP for Approval
+
+**Do not write any implementation code until the user explicitly confirms the plan.** This is a hard stop, not a formality to rush past. If the user requests changes to the plan, revise and re-present — don't start coding on a partially-approved plan.
+
+This gate exists because plan-stage course correction is cheap; mid-implementation course correction is not.
+
+### 5. Implement
+
+Once approved, implement following the relevant skills for what's being touched:
+
+| Touching | Consult |
+|---|---|
+| Backend production code | `/skills/backend-coding-standards.md` |
+| Frontend production code | `/skills/frontend-coding-standards.md` |
+| Backend unit tests | `/skills/backend-unit-testing.md` |
+| Backend integration tests | `/skills/backend-integration-testing.md` |
+| Frontend unit tests | `/skills/frontend-unit-testing.md` |
+| Frontend integration/e2e tests | `/skills/frontend-integration-testing.md` |
+| New/changed API endpoints | `/skills/api-design-standards.md` |
+| Schema changes | `/skills/database-migration-standards.md` |
+| Non-REST protocol work (GraphQL, gRPC, SOAP, WebSockets, SSE, async messaging, webhooks) | See "Protocols & Integration" in `/AGENTS.md` for the specific file |
+| Concurrency, async processing, scheduled jobs, external-call retries, caching | `/skills/resilience-standards.md` |
+| Commit/PR | `/skills/git-commit-pr-standards.md` |
+
+All apply `/skills/code-review-standards.md` (SOLID, DRY, YAGNI, anti-patterns) throughout, not as an afterthought.
+
+### Change Scope Discipline (applies throughout Implement and Self-Review)
+
+Every changed line must trace back to the approved plan from step 3. Before finalizing the diff, check it against:
+
+- [ ] Every changed line has a concrete reason — required behavior, correctness, security, validation, error handling, observability, testability, or an explicit existing convention. "Might need it later" is not a reason.
+- [ ] No unrelated refactoring, renaming, or reformatting outside what the plan describes.
+- [ ] No new abstraction, interface, DTO, or utility class without a real, current need — see `/skills/code-review-standards.md` §5 (YAGNI) and the decision checklist in §3.
+- [ ] No new dependency for functionality already available in the JDK/Kotlin stdlib/Spring/existing project code.
+- [ ] Any changed line that could be removed without losing required behavior — remove it.
+- [ ] A smaller, equally correct and readable change would not achieve the same requirement (if it would, use it instead).
+
+This isn't about writing less code for its own sake — it's about the diff matching the approved plan exactly, with no passenger changes riding along. A reviewer approving the plan in step 4 didn't approve a surprise rename in an unrelated file.
+
+### 6. Self-Review
+
+Before declaring the work done, review the diff against:
+
+(This is a lightweight self-review of your own diff. For a standalone, systematic security audit of an existing codebase — not tied to a specific PR — use `/skills/security-audit-workflow.md` instead.)
+- `/skills/code-review-standards.md` — design quality, complexity, dead code
+- `/skills/backend-security-review.md` / `/skills/frontend-security-review.md` — as applicable to what changed
+- `/skills/architecture-security-review.md` — only if the change introduces a new trust boundary, new integration, or touches auth/secrets
+- `/skills/testing-overview.md` §5 (CI gate policy) — confirm tests actually pass, coverage thresholds met
+
+Log any security findings in `/skills/artifacts/security-review-checklist.md`. Confirm `/skills/artifacts/definition-of-done.md` criteria are met before considering the task complete.
+
+## Non-Negotiable Rules (repeated from AGENTS.md — enforced here specifically)
+
+1. Never assume on an unclear requirement — ask.
+2. Never skip the Gate in step 4. No exceptions for "it's a small change" — small changes get a small, fast plan, not a skipped gate.
+3. Self-review (step 6) happens before declaring done, not after the user finds an issue.
+4. Never expand the diff beyond what the approved plan described — see Change Scope Discipline above. If mid-implementation you discover the plan needs to grow, go back to the user rather than silently widening the change.
