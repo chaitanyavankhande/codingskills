@@ -4,7 +4,7 @@ Quick-reference checklist consolidating criteria from every skill in this repo. 
 
 ## Requirement & Process
 
-- [ ] Requirement was clarified up front — no unresolved ambiguity (`/skills/feature-development-workflow.md` §1)
+- [ ] Requirement was clarified up front — no unresolved ambiguity, category sweep (users/success criteria/edge cases/trade-offs) done for non-trivial changes (`/skills/feature-development-workflow.md` step 1)
 - [ ] Change plan was presented and explicitly approved before implementation began (`/skills/feature-development-workflow.md` §4)
 
 ## Code Quality

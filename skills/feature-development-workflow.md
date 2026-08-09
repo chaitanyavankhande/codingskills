@@ -19,7 +19,22 @@ Read the requirement as given. Identify anything ambiguous: unclear acceptance c
 
 **Rule: never assume. Ask.** If a requirement says "let users cancel their order" — what happens to a shipped order? Is there a time window? Does it need admin approval above a certain value? Don't silently pick an interpretation and proceed — ask.
 
-Exception: trivial, unambiguous requirements ("fix this typo in the error message") don't need a clarification round — use judgment on when ambiguity is real versus when asking would just be friction for its own sake.
+**For any non-trivial requirement, sweep these categories before moving to Investigate** — a requirement can read as "clear" and still be silent on all four:
+
+| Category | Ask |
+|---|---|
+| Users | Who actually uses this, and does behavior differ by role/tenant/plan? |
+| Success criteria | What observably changes when this is done? How would we know it's broken? |
+| Edge cases | What happens on empty/zero/negative/duplicate/concurrent/expired input? |
+| Trade-offs & non-goals | What is this explicitly *not* doing, and what are we consciously not solving right now? |
+
+If a spec/brief document exists (in the repo or shared in the conversation) rather than just a chat message, re-read it against these four categories instead of working from memory of the initial ask — treat it as a reference to check back against, not a one-time read.
+
+**Dig deeper, don't stop at the first answer.** If a clarifying answer reveals a new ambiguity, ask about that too — a single round of shallow questions that misses the follow-up is barely better than not asking at all. Batch the questions you already know you need into one round for the user rather than trickling them out turn by turn.
+
+When the user says "use your judgment" on something the categories above surfaced, don't leave it as an open question — propose a specific, reasonable default and carry it into the plan (step 3) as a stated assumption, not a gap.
+
+Exception: trivial, unambiguous requirements ("fix this typo in the error message") don't need a clarification round or the category sweep — use judgment on when ambiguity is real versus when asking would just be friction for its own sake.
 
 ### 2. Investigate
 
