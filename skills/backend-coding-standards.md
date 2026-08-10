@@ -1,6 +1,6 @@
 ---
 name: backend-coding-standards
-description: Use when writing or reviewing Spring Boot backend code in Java or Kotlin — layering, dependency injection, exception handling, DTO/entity separation, logging, validation. Trigger whenever the user writes a controller, service, repository, or any backend production code (not test code).
+description: Use when writing or reviewing Spring Boot backend code in Java or Kotlin — layering, dependency injection, exception handling, DTO/entity separation, logging, validation, transaction boundaries and @Transactional semantics. Trigger whenever the user writes a controller, service, repository, or any backend production code (not test code).
 ---
 
 # Backend Coding Standards (Spring Boot / Java / Kotlin)
@@ -20,6 +20,8 @@ Controller → Service → Repository → Database
 - Repositories: data access only. No business logic.
 
 A controller must never call a repository directly, and a service must never depend on a controller. If you find a service reaching "backwards" into web-layer types, that's a layering violation — fix it, don't work around it.
+
+The service layer is also where transaction boundaries belong — see §14.
 
 ### 1a. Mechanical Enforcement (ArchUnit)
 
@@ -255,3 +257,65 @@ Before adding a library, confirm the functionality isn't already available in th
 - Remove dependencies that are no longer used — an unused dependency still ships in the artifact and still needs patching.
 - Keep transitive dependency trees in mind: adding one library can pull in a dozen others.
 - Run dependency/CVE scanning in CI (see `/skills/backend-security-review.md` §9) — this section is about hygiene and necessity, that one is about known-vulnerability triage.
+
+## 14. Transaction Management
+
+Transaction boundaries are a design decision, not an annotation you sprinkle where a test failed. Three of the most common production bugs in Spring applications come from getting this wrong, and all three fail *silently* — the code compiles, the happy path passes, and data integrity is quietly not what you think it is.
+
+**The boundary belongs at the service layer** — the layer that owns a complete unit of business work (§1). Not the controller (which would hold a DB connection open for the entire HTTP request, including response serialization), and not the repository (where each individual save becomes its own transaction, so a multi-step operation can half-commit).
+
+```java
+// ✅ One business operation = one transaction, declared at the service layer
+@Service
+public class OrderService {
+    @Transactional
+    public OrderResponse placeOrder(PlaceOrderCommand command) {
+        var order = orderRepository.save(...);
+        inventoryRepository.reserve(...);   // both commit, or neither does
+        return OrderResponse.from(order);
+    }
+}
+```
+
+**Self-invocation silently bypasses the transaction.** `@Transactional` works through a proxy — an internal call from one method to another in the *same* class never passes through that proxy, so the annotation does nothing at all:
+
+```java
+// ❌ processAll() has no transaction, and neither does processOne() when called this way —
+// the annotation is silently inert. Nothing warns you.
+@Service
+public class BatchService {
+    public void processAll(List<Item> items) {
+        items.forEach(this::processOne);   // internal call — proxy not involved
+    }
+
+    @Transactional
+    public void processOne(Item item) { ... }
+}
+
+// ✅ Cross the proxy boundary: put @Transactional on the entry point that's actually
+// called from outside, or split the inner method into a separate injected bean
+@Transactional
+public void processAll(List<Item> items) { ... }
+```
+
+The same applies to `@Async`, `@Cacheable`, and `@PreAuthorize` — all proxy-based, all silently inert on self-invocation. When an annotation "isn't working," check whether the call crosses the proxy before assuming a configuration problem (`/skills/systematic-debugging.md`).
+
+**Rollback is not automatic for checked exceptions.** By default Spring rolls back on `RuntimeException`/`Error` only — a checked exception propagating out of a `@Transactional` method **commits**:
+
+```java
+// ❌ Throws, but the partial work above it commits anyway
+@Transactional
+public void transfer(...) throws InsufficientFundsException { ... }
+
+// ✅ Declare it explicitly if checked exceptions must roll back
+@Transactional(rollbackFor = InsufficientFundsException.class)
+```
+
+Prefer unchecked exceptions for business failures (§4 already recommends custom exceptions) so default behavior is the correct behavior.
+
+**Keep transactions short, and keep slow I/O out of them.** An external HTTP call, a message publish, or a file upload inside a transaction holds a database connection for the full duration of that call — under load this exhausts the connection pool and takes the service down for reasons that look unrelated to the slow dependency (`/skills/performance-standards.md` §2, `/skills/resilience-standards.md` §4). Do the external call outside the transaction, or use the transactional outbox pattern (`/skills/messaging-standards.md` §4) when the DB write and the external effect must be atomic.
+
+Also:
+- Use `@Transactional(readOnly = true)` on read-only service methods — lets the JPA provider skip dirty-checking and allows routing to a read replica where one exists.
+- **Transactions do not cross threads.** Work handed to an executor runs outside the caller's transaction (`/skills/resilience-standards.md` §2).
+- Don't solve a concurrency bug by raising the isolation level reflexively — for check-then-act races on money/inventory, a single atomic conditional `UPDATE` or a unique constraint is usually the correct fix (`/skills/business-logic-security-standards.md` §3).

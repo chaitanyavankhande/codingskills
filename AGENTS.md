@@ -50,9 +50,9 @@ If you are asked to perform a standalone security audit/pentest-style review of 
 | gRPC service definitions/implementations | `/skills/grpc-standards.md` |
 | SOAP/WSDL integrations | `/skills/soap-integration-standards.md` |
 
-## Artifact Templates
+## Artifacts
 
-These are fill-in templates, not rule files.
+Outputs and references, not rule files — the first four are templates to fill in and attach to a PR; the last is a tooling reference for setting up a project's CI.
 
 | Purpose | File |
 |---|---|

@@ -115,9 +115,3 @@ Common ones that recur in this stack:
 ## 5. Reporting Findings
 
 Log every finding in `/skills/artifacts/security-review-checklist.md` with: severity, CWE reference, file/line, description, and suggested fix. Don't just narrate findings in prose — the checklist format is what makes a review actionable and trackable across a PR.
-
-## 6. Referenced By
-
-- `/skills/backend-security-review.md`
-- `/skills/frontend-security-review.md`
-- `/skills/architecture-security-review.md`

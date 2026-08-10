@@ -19,6 +19,7 @@ Fill this in for every PR touching testable code. Reference: `/skills/testing-ov
 - [ ] Queries use role/label/text — `getByTestId` only where justified
 - [ ] Async assertions use `findBy*`/`waitFor`, not fixed timeouts/sleeps
 - [ ] No implementation-detail assertions (internal state, CSS classes) in place of behavior assertions
+- [ ] New/changed UI is keyboard-operable, labelled, and passes lint a11y rules (`/skills/frontend-coding-standards.md` §12)
 
 ## Coverage & CI
 

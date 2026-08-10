@@ -1,6 +1,6 @@
 ---
 name: frontend-coding-standards
-description: Use when writing or reviewing React/TypeScript frontend code — component structure, state management, hooks patterns, folder structure, prop typing. Trigger whenever the user writes a component, hook, or any frontend production code (not test code).
+description: Use when writing or reviewing React/TypeScript frontend code — component structure, state management, hooks patterns, folder structure, prop typing, design consistency, accessibility (semantic HTML, labels, keyboard operability, focus management, WCAG). Trigger whenever the user writes a component, hook, or any frontend production code (not test code).
 ---
 
 # Frontend Coding Standards (React / TypeScript)
@@ -160,3 +160,28 @@ An AI coding agent left to guess at styling defaults to generic, interchangeable
 - **Don't invent a new spacing/color/typography scale ad hoc.** If the project has a theme config (Tailwind config, design tokens file, CSS variables), pull values from it; a one-off `mt-[13px]` or hex color that isn't in the palette is a sign of guessing rather than checking.
 - **Match existing patterns in the surrounding feature**, not a generic "best practice" layout — a new form in the `orders` feature should look like the other forms in `orders`, not like a fresh Tailwind UI tutorial example.
 - Before declaring a UI change done, visually confirm it (see `/skills/feature-development-workflow.md` §6) rather than trusting that reasonable-looking class names produced a reasonable-looking result.
+
+## 12. Accessibility
+
+Accessibility is a functional requirement, not a polish pass — in many jurisdictions it's also a legal one. Target WCAG 2.2 level AA unless the project specifies otherwise. Most of it is free if you build with the right elements from the start and expensive to retrofit later, which is exactly why it belongs in coding standards rather than a pre-launch checklist.
+
+**Semantic HTML first, ARIA only when no native element fits.** A native element brings keyboard behavior, focus handling, and assistive-technology semantics for free; a `div` with an `onClick` brings none of it and needs all three added back manually.
+
+```tsx
+// ❌ Not focusable, not keyboard-activatable, announced as nothing
+<div className="btn" onClick={handleSave}>Save</div>
+
+// ✅ Focusable, Enter/Space work, announced as a button — no extra code
+<button type="button" onClick={handleSave}>Save</button>
+```
+
+The first rule of ARIA is not to use ARIA: `role="button"` on a `div` is strictly worse than a `<button>`, and a wrong ARIA attribute is worse than none at all.
+
+- **Every input has a real label.** A `<label htmlFor>` (or wrapping label) — placeholder text is not a label; it disappears on focus and isn't reliably announced. Associate error messages with their field (`aria-describedby`) so the reason for a rejection is available to a screen-reader user, not just visible in red next to it.
+- **Everything operable by mouse is operable by keyboard**, in a logical tab order. Never remove focus outlines without replacing them with an equally visible custom `:focus-visible` style — "it looked cleaner" is not a reason to make the app unusable without a mouse.
+- **Manage focus on anything that moves it.** Opening a modal moves focus into it and traps it there; closing returns focus to the trigger. Client-side route changes should move focus to the new view's heading — otherwise a screen-reader user is silently left where the old page was.
+- **Images:** meaningful `alt` describing purpose, or `alt=""` for purely decorative images so they're skipped rather than announced as noise. Icon-only buttons need an accessible name (`aria-label`).
+- **Never convey meaning by color alone** — pair color with text, an icon, or a pattern, and check contrast ratios (4.5:1 for body text at AA).
+- **Respect `prefers-reduced-motion`** for non-essential animation.
+
+This connects directly to the testing discipline already in place: `/skills/frontend-unit-testing.md` §3 puts `getByRole`/`getByLabelText` at the top of the query priority precisely because a component that can't be queried that way usually can't be *used* that way either. Reaching for `getByTestId` is a signal to fix the component, not the test. `eslint-plugin-jsx-a11y` (`/skills/artifacts/ci-quality-gates.md`) catches the mechanical subset automatically — it does not catch focus management or whether an `alt` string is actually meaningful, so it's a floor, not a substitute for review.

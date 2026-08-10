@@ -5,7 +5,7 @@ description: Use when writing or reviewing code that touches shared/concurrent s
 
 # Resilience Standards (Concurrency, Async, External Calls, Caching)
 
-Covers how backend code behaves under concurrency and failure — not the happy path. For database transaction boundaries specifically, see `/skills/database-migration-standards.md` and `/skills/backend-coding-standards.md` §1 (Layering). For structured logging/metrics/tracing of these same code paths, see `/skills/observability-standards.md`.
+Covers how backend code behaves under concurrency and failure — not the happy path. For database transaction boundaries and `@Transactional` semantics, see `/skills/backend-coding-standards.md` §14. For structured logging/metrics/tracing of these same code paths, see `/skills/observability-standards.md`.
 
 ## 1. Concurrency and Singleton State
 
@@ -41,7 +41,7 @@ For `@Async` methods and any explicitly spawned background work:
 - Use a bounded, named `ThreadPoolTaskExecutor` — never the default `SimpleAsyncTaskExecutor` (unbounded thread creation) in production.
 - Bound the queue too — an unbounded queue in front of a bounded pool just moves the resource exhaustion from threads to memory.
 - Handle exceptions explicitly (`AsyncUncaughtExceptionHandler` or a try/catch inside the async method) — an uncaught exception in an `@Async void` method disappears silently by default.
-- **Spring's `@Transactional` does not propagate to a new thread.** Work submitted to an executor runs outside the calling thread's transaction — don't assume it commits/rolls back with the caller.
+- **Spring's `@Transactional` does not propagate to a new thread.** Work submitted to an executor runs outside the calling thread's transaction — don't assume it commits/rolls back with the caller (`/skills/backend-coding-standards.md` §14).
 - Propagate request-scoped context (trace ID, security principal) deliberately if the async work needs it — it isn't inherited automatically.
 - Define shutdown behavior: on application shutdown, in-flight async work should either complete within a bounded grace period or be explicitly abandoned, not hang the shutdown indefinitely (see `/skills/observability-standards.md` §5).
 

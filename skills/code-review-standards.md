@@ -219,9 +219,3 @@ if (user == null || !user.isActive() || !user.hasPermission("ADMIN")) {
 // do the thing
 ```
 - **Dead code:** delete unused imports, variables, methods, and commented-out code blocks. Git history is the archive — a codebase is not.
-
-## 8. Referenced By
-
-- `/skills/backend-coding-standards.md`
-- `/skills/frontend-coding-standards.md`
-- `/skills/feature-development-workflow.md` (self-review step)

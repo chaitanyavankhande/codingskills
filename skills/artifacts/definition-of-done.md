@@ -13,6 +13,7 @@ Quick-reference checklist consolidating criteria from every skill in this repo. 
 - [ ] Reviewed against `/skills/code-review-standards.md` — SOLID, no unnecessary duplication, no anti-patterns, no dead code
 - [ ] Diff contains no unrelated refactoring, renaming, or reformatting (`/skills/feature-development-workflow.md` — Change Scope Discipline)
 - [ ] No unresolved `any` types (frontend) or raw/unchecked types (backend) without justification
+- [ ] Transaction boundaries reviewed if the change spans multiple writes (`/skills/backend-coding-standards.md` §14); UI changes meet accessibility standards (`/skills/frontend-coding-standards.md` §12)
 
 ## Testing
 

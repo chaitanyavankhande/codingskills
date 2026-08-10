@@ -82,4 +82,4 @@ Payments, order placement, refunds, and coupon redemption must be safe against a
 
 ## 5. Excessive Trust in Frontend Validation
 
-Disabled buttons, hidden form fields, client-side quantity limits, and role-based UI hiding are UX conveniences, never security controls. For every business rule that matters (pricing, eligibility, ownership, approval state), confirm the equivalent server-side enforcement actually exists — don't assume it does because the frontend behaves correctly in normal use.
+Client-side controls are never security controls — see `/skills/frontend-security-review.md` §10 for why. The business-logic-specific version: for **every** rule that matters (pricing, eligibility, ownership, approval state, not just the price/quantity case in §1), confirm the equivalent server-side enforcement actually exists rather than assuming it does because the frontend behaves correctly in normal use.

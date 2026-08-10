@@ -89,7 +89,3 @@ Flag any Confidential/Restricted data flowing through a path (logs, third-party 
 - WAF or equivalent in front of public-facing services for baseline protection against known attack patterns.
 - Network segmentation — database and internal services not directly reachable from the public internet, only through the application layer.
 - Monitoring/alerting on anomalous patterns (spike in failed auth attempts, unusual data export volume) — ties to OWASP A09 (`/skills/security-review-overview.md` §1).
-
-## 7. Referenced By
-
-- `/skills/feature-development-workflow.md` — invoked for any new service, integration, or design with a non-trivial trust boundary

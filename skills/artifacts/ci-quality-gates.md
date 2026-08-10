@@ -53,15 +53,3 @@ Run against a disposable test/staging environment only, never production — sam
 ## Wiring Principle
 
 Every row above enforces a rule that already exists in prose somewhere in this repo — the tool doesn't introduce a new standard, it removes the option to silently violate an existing one. When adding a new tool here, link it to the skill file whose rule it enforces rather than letting this table become a second, drifting source of truth for what the rule actually is.
-
-## Referenced By
-
-- `/skills/backend-coding-standards.md` §1a, §13
-- `/skills/backend-security-review.md` §9
-- `/skills/frontend-security-review.md` §5
-- `/skills/architecture-security-review.md` §3
-- `/skills/frontend-coding-standards.md` §7
-- `/skills/testing-overview.md` §4–5
-- `/skills/deployment-infrastructure-security-standards.md` §7, §8
-- `/skills/security-audit-workflow.md` §6
-- `/skills/security-review-overview.md` §1 (OWASP A08)

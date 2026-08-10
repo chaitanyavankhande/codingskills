@@ -74,8 +74,3 @@ Prefer evidence over inference wherever it's available:
 - **Actual command output** — stack traces, failing assertion diffs, and request/response bodies from the real run, not a summary of what you expect them to say.
 - **Live application introspection, where available** — if the service exposes runtime state via Spring AI's MCP server support (`@McpTool`-annotated methods, see the Spring AI reference docs), query real running state (real error logs, real DB rows, real cache contents) directly instead of only reasoning from static source code. Never point this at a production instance or real credentials — the same test/dev-only scope from `/skills/architecture-security-review.md` §3a applies.
 - **The failing test itself** — a failing test's exact assertion diff is usually more precise than the bug report that led to it; start from there when one exists.
-
-## Referenced By
-
-- `/skills/feature-development-workflow.md` §6 (Self-Review) — triggered whenever self-review surfaces a failure that isn't an obvious one-line fix
-- `/skills/backend-integration-testing.md` §7 and `/skills/frontend-integration-testing.md` §8 — flaky-test root-causing follows this same process
