@@ -73,7 +73,16 @@ CancelSubscription                      SubscriptionCancelled
 
 A command can be rejected; an event cannot (it already happened — a "rejection" is itself a different event, e.g. `OrderRejected`). Naming and modeling should make this distinction obvious at a glance, not require reading the handler to figure out which one you're looking at.
 
-## 6. Message Schema Evolution
+## 6. Broker Access Control
+
+Everything above assumes the broker itself only accepts connections from trusted producers/consumers — that's an infrastructure control this file's application-level guidance depends on, not something idempotency/retry logic can substitute for:
+
+- Kafka: use ACLs (`kafka-acls`) or an equivalent (Confluent RBAC) scoping which principal can produce/consume/create on which topic — a broker reachable with no authentication, or with authentication but no per-topic authorization, lets anyone who reaches it publish forged events or read every topic's contents, same trust-boundary principle as `/skills/architecture-security-review.md` §1, Boundary 2 (internal reachability is not itself a control).
+- RabbitMQ: scope user permissions per-vhost and per-exchange/queue pattern rather than a single broad-access broker user shared by every service.
+- Encrypt broker connections (TLS) and don't rely on network segmentation alone as the only control — `/skills/deployment-infrastructure-security-standards.md` §7 applies to broker traffic the same as any other service-to-service call.
+- Message payload deserialization is exactly as risky as any other untrusted-input deserialization (`/skills/backend-security-review.md` §3) — a compromised or misbehaving producer (or, absent broker ACLs, any producer at all) can publish a payload a consumer will deserialize. Apply the same allow-listed/restricted deserialization discipline to Avro/JSON/Protobuf message bodies as to an HTTP request body.
+
+## 7. Message Schema Evolution
 
 Treat message schemas as a versioned contract, same discipline as `/skills/api-design-standards.md` §7 (API versioning):
 

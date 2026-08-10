@@ -27,6 +27,8 @@ public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse res
 }
 ```
 
+**Cross-Site WebSocket Hijacking (CSWSH):** if the handshake authenticates via a cookie (browsers attach cookies to the WebSocket handshake request automatically, same as any other request to that origin), the handshake is exactly as vulnerable to a cross-site forgery as any cookie-authenticated HTTP request — a malicious page can open a WebSocket connection to your app and ride the victim's session, and standard CSRF tokens (`/skills/backend-security-review.md` §12) usually aren't wired into the WS handshake path the way they are for form/AJAX submissions. Explicitly validate the `Origin` header against an allow-list during `beforeHandshake` when cookie-based auth is in play — don't rely on `SameSite` alone, since the WS handshake is a cross-origin-capable request some older browsers/proxy configurations don't apply it to consistently. This is unnecessary (though harmless) when the handshake auth is a bearer token/query param a malicious page can't silently attach — but confirm which mechanism is actually in use rather than assuming.
+
 ## 2. Per-Channel / Per-Message Authorization
 
 Being authenticated on the connection doesn't mean authorized for every channel/topic the connection subscribes to afterward — re-check authorization at each subscription, the same object-level check discipline as `/skills/backend-security-review.md` §6 (IDOR).

@@ -82,6 +82,7 @@ Note: this is largely mitigated already if cookies are set with `SameSite=Strict
 - Run `npm audit` (or equivalent) in CI, same discipline as backend dependency scanning (`/skills/backend-security-review.md` §9).
 - Be wary of newly-published or low-download-count packages, especially for anything handling auth, crypto, or data sanitization — prefer established, actively maintained libraries.
 - Lockfiles (`package-lock.json`/`pnpm-lock.yaml`) must be committed — floating versions on install make builds non-reproducible and open the door to a compromised transitive dependency being pulled in silently.
+- **Dependency confusion / typosquatting** (same class of attack as `/skills/backend-security-review.md` §9's npm-side equivalent): an internal/scoped package name that isn't actually reserved on the public npm registry can be squatted by an attacker and pulled in instead of the intended internal package. Use a scoped, reserved namespace (`@company/*`) for internal packages and confirm the registry configuration doesn't silently fall back to the public registry for that scope. Treat a package's `postinstall`/`preinstall` script as executable code review, not a formality — it runs automatically on every `npm install`, including in CI.
 
 ## 6. Secrets in Client Bundle
 

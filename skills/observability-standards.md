@@ -1,6 +1,6 @@
 ---
 name: observability-standards
-description: Use when adding or reviewing logging, metrics, distributed tracing, health/readiness endpoints, or shutdown handling for a backend service. Trigger whenever the user asks to instrument code, add a metric, wire up tracing, add a health check, or handle graceful shutdown. For log statement basics (levels, no secrets, parameterized logging) see backend-coding-standards.md §7 — this file covers structured fields and the metrics/tracing/health/shutdown layers above that.
+description: Use when adding or reviewing logging, metrics, distributed tracing, health/readiness endpoints, shutdown handling, or security audit logging (login/permission-change/data-export trails) for a backend service. Trigger whenever the user asks to instrument code, add a metric, wire up tracing, add a health check, handle graceful shutdown, or log a sensitive/administrative action for audit purposes. For log statement basics (levels, no secrets, parameterized logging) see backend-coding-standards.md §7 — this file covers structured fields and the metrics/tracing/health/shutdown/audit-logging layers above that.
 ---
 
 # Observability Standards
@@ -64,3 +64,19 @@ On shutdown signal, in order:
 5. Never let acknowledged-but-unprocessed messages/jobs get lost — for messaging consumers, this means not acking until processing genuinely completed (see `/skills/messaging-standards.md` §1).
 
 Spring Boot's `server.shutdown=graceful` plus a configured `spring.lifecycle.timeout-per-shutdown-phase` gives this behavior for the web layer; scheduled jobs and async executors need their own bounded shutdown handling (`ThreadPoolTaskExecutor#setWaitForTasksToCompleteOnShutdown`).
+
+## 6. Security Audit Logging
+
+OWASP A09 (`/skills/security-review-overview.md` §1) flags "no audit trail for sensitive actions" as a finding — this section is the standard for actually building that trail, distinct from the operational logging in §1.
+
+A security audit log answers "who did what, to what, when" for actions with security or compliance weight — not general debugging. At minimum, record: login/logout (success and failure), password/credential changes, permission/role changes, access to or export of sensitive data (PII, financial records — see the Data Classification table in `/skills/architecture-security-review.md` §5), and any administrative action taken on another user's account or data.
+
+```text
+timestamp   actor (who)   action (what)   target (on what)
+outcome     sourceIp      before/after (for a change, when feasible)
+```
+
+- **Treat it as a distinct stream from operational logs** — different retention requirements (often longer, sometimes regulatory), different access control (fewer people should be able to read or, especially, modify it than can read general application logs), and it shouldn't be silently dropped by the same log-sampling/rate-limiting a high-volume operational log stream might use.
+- **Make it tamper-resistant**, not just present — ship it to a destination the application server itself can't modify or delete after writing (a separate log aggregation service/SIEM, write-once storage, or an external audit service), so a compromised application instance can't erase evidence of what happened during the compromise. An audit log a successful attacker can delete isn't an audit log.
+- **Never let audit logging be optional/best-effort for the actions listed above** — if the audit-write fails, that's a condition to alert on, not silently swallow (contrast with general operational logging, where a dropped log line is usually tolerable).
+- This is the concrete mechanism an incident investigation or `/skills/security-audit-workflow.md` engagement actually depends on — "add an audit trail" as a remediation recommendation only works if this exists to add to.

@@ -21,6 +21,32 @@ Controller → Service → Repository → Database
 
 A controller must never call a repository directly, and a service must never depend on a controller. If you find a service reaching "backwards" into web-layer types, that's a layering violation — fix it, don't work around it.
 
+### 1a. Mechanical Enforcement (ArchUnit)
+
+The rule above is prose — nothing stops a fast-moving change (human or agent) from violating it once and merging anyway. Don't rely on prose alone for a rule this fundamental: encode it as an ArchUnit test that fails the build on violation.
+
+```java
+@AnalyzeClasses(packages = "com.company.app", importOptions = ImportOption.DoNotIncludeTests.class)
+class LayeringArchitectureTest {
+
+    @ArchTest
+    static final ArchRule layering = layeredArchitecture().consideringOnlyDependenciesInLayers()
+        .layer("Controller").definedBy("..controller..")
+        .layer("Service").definedBy("..service..")
+        .layer("Repository").definedBy("..repository..")
+        .whereLayer("Controller").mayNotBeAccessedByAnyLayer()
+        .whereLayer("Repository").mayOnlyBeAccessedByLayers("Service");
+
+    @ArchTest
+    static final ArchRule servicesDontDependOnWebTypes = noClasses()
+        .that().resideInAPackage("..service..")
+        .should().dependOnClassesThat().resideInAnyPackage(
+            "org.springframework.web..", "jakarta.servlet..");
+}
+```
+
+Add this once per project, run it as part of the normal test suite (no separate CI stage needed) — it turns "a controller must never call a repository directly" from something a reviewer has to notice into something the build refuses to merge. If the codebase is organized as a modular monolith (see §8 — by-feature packages), add [Spring Modulith](https://spring.io/projects/spring-modulith)'s `ApplicationModules.of(AppApplication.class).verify()` alongside it to enforce module boundaries the same way, not just intra-module layering.
+
 ## 2. Dependency Injection
 
 **Always constructor injection.** Never field injection (`@Autowired` on a field).

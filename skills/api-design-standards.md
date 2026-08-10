@@ -125,3 +125,21 @@ Use OpenAPI/Swagger annotations (`springdoc-openapi`) on every public endpoint �
 - New fields: optional, with sensible defaults — existing clients ignoring the new field must keep working.
 - Never repurpose an existing field's meaning or type in place — add a new field and deprecate the old one instead.
 - Removing a field or endpoint: deprecate first (documented, communicated), remove only in a new major version after a defined grace period.
+
+## 11. API Inventory & Deprecation Hygiene
+
+A pentest's attack-surface mapping (`/skills/security-audit-workflow.md` §2) routinely finds endpoints nobody remembered were still live — an old `/api/v1/` handler left running after `v2` shipped, a debug/test endpoint that was never removed before going to prod, an internal admin route with no documented owner. This is its own OWASP API Security category (API9:2023, Improper Inventory Management, referenced from `/skills/security-review-overview.md` §1a) because "forgotten but reachable" code doesn't get the same security attention as anything actively worked on — it's exactly where a weaker/older auth check survives.
+
+- **One inventory, kept current.** The OpenAPI spec generated per §9 is the inventory — every reachable endpoint, across every still-supported version, should be derivable from it. An endpoint that exists in code but isn't in that spec is itself a finding.
+- **Deprecating a version means actually removing it**, not just stopping active development on it — §7/§10's "deprecate, communicate, remove after a grace period" applies to whole API versions, not only individual fields. A `v1` still reachable two years after `v2` shipped, with no active maintenance and an older auth model, is a live liability, not a harmless leftover.
+- **Debug, test, and "temporary" endpoints never ship to a reachable environment.** If a diagnostic endpoint was added to unblock local development, it's removed before merge, or explicitly gated behind an environment check (`/skills/backend-security-review.md` §4 on Actuator exposure is the same principle applied to a different mechanism).
+- **Every endpoint has a clear owner and purpose.** An endpoint nobody can explain the purpose of during a review is a candidate for removal, not for being left alone because removing it feels riskier than leaving it.
+
+## 12. Resource Consumption Limits
+
+Pagination caps (§5) cover unbounded response *size*; this covers unbounded request *cost* — OWASP API4:2023 Unrestricted Resource Consumption (`/skills/security-review-overview.md` §1a). An endpoint with no limits lets a single client (malicious or just buggy) degrade the service for everyone else, without needing to find a "real" vulnerability at all.
+
+- **Cap request body size** at the framework/gateway level (`server.tomcat.max-http-form-post-size`/equivalent, or the reverse proxy in front of it) — not just at the individual field-validation level, so an oversized payload is rejected before it's fully parsed.
+- **Cap array/batch size on any endpoint that accepts a list** (bulk create, bulk update, "import these 10,000 rows") — an unbounded batch is a way to force a single request to do an unbounded amount of work server-side, bypassing per-request rate limiting entirely.
+- **Bound expensive operations explicitly**: a search/filter endpoint with unbounded query complexity, a report-generation endpoint with no result-size cap, or a file-processing endpoint with no input-size cap are all the REST-shaped equivalent of the GraphQL query-depth/complexity limits already required in `/skills/graphql-api-standards.md`.
+- **Actual rate limiting**, not just size caps, on top of the baseline in `/skills/architecture-security-review.md` §6 — implement with a real limiter (Resilience4j `RateLimiter`, Bucket4j, or the API gateway's built-in limiter) rather than an ad hoc counter, and apply it per-client-identity (API key/user/tenant) in addition to per-IP, since per-IP alone is bypassed by any distributed client and by IP-spoofable headers (see the tightened guidance in `/skills/architecture-security-review.md` §6).

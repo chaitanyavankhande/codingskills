@@ -46,6 +46,15 @@ For any new feature, diagram where data crosses a boundary and confirm a control
 - Rotation: confirm there's an actual process for rotating credentials, not just initial secure storage — a leaked secret that's never rotated stays exploitable indefinitely.
 - Least privilege on secret access itself — not every service needs read access to every secret.
 
+### 3a. AI Coding Agent Scope
+
+An AI coding agent (Claude Code, Codex, Cursor, or similar working in this repo) is a credential-access surface like any other tool, not an exception to the rules above — apply least privilege to what it can physically read and run, not just to what it's instructed not to do:
+
+- **Profile-based isolation:** the agent should only ever run against `application-test.yml`/`application-dev.yml` (Testcontainers-backed or otherwise disposable), never `application-prod.yml`. Keep prod config physically out of reach rather than relying on the agent choosing not to open it.
+- **Agent-specific ignore files:** exclude prod config, `.env` files, and any real credential material via `.claudeignore`/`.cursorignore` (or the equivalent for the tool in use) in addition to `.gitignore` — a file can be gitignored and still readable by an agent with filesystem access unless it's also excluded from the agent's own context.
+- **Never hand an agent production credentials or a production database connection**, even for "just this one investigation" — the only environment an agent should be able to reach is a disposable Testcontainers stack or a read-only staging replica with synthetic data.
+- If the application exposes runtime introspection to an agent (e.g. Spring AI's MCP server support, `@McpTool`-annotated methods, referenced in `/skills/systematic-debugging.md`), that exposure is itself a trust boundary per §1 above — put authentication in front of it and scope it to non-production the same way.
+
 ## 4. Threat Modeling — STRIDE Checklist
 
 For any new significant feature or service, walk through each category and ask "could this happen here, and what stops it?":
@@ -76,7 +85,7 @@ Flag any Confidential/Restricted data flowing through a path (logs, third-party 
 
 ## 6. System-Level Defense in Depth
 
-- Rate limiting on public endpoints, especially auth (login, password reset, OTP verification) — prevents brute-force and credential-stuffing.
+- Rate limiting on public endpoints, especially auth (login, password reset, OTP verification) — prevents brute-force and credential-stuffing. Key the limiter off something the client can't trivially rotate: an authenticated request should be limited by account/API-key identity, not IP alone, and if `X-Forwarded-For` or similar is used as part of the key at all, it must come from a trusted proxy that overwrites it, per the forwarded-header trust rule in §1 — an attacker-controlled `X-Forwarded-For` value defeats a per-IP limit keyed on it. See `/skills/api-design-standards.md` §12 for request/batch-level resource consumption limits, the complementary control.
 - WAF or equivalent in front of public-facing services for baseline protection against known attack patterns.
 - Network segmentation — database and internal services not directly reachable from the public internet, only through the application layer.
 - Monitoring/alerting on anomalous patterns (spike in failed auth attempts, unusual data export volume) — ties to OWASP A09 (`/skills/security-review-overview.md` §1).

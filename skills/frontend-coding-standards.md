@@ -151,3 +151,12 @@ const OrdersPage = lazy(() => import('./features/orders/OrdersPage'));
 - Inline object/array literals passed as props to memoized children (breaks `React.memo`, causes unnecessary re-renders) — hoist or `useMemo` them.
 - Business logic (API calls, data transformation) directly inside JSX event handlers instead of extracted, testable functions/hooks.
 - Mixing styling approaches within one codebase (e.g. CSS Modules in one folder, styled-components in another) — pick one convention per project and stay consistent.
+
+## 11. Design Consistency (Avoiding Generic AI Output)
+
+An AI coding agent left to guess at styling defaults to generic, interchangeable-looking UI — default Tailwind spacing/color scales, unstyled default form elements, layouts that don't match the rest of the app. This is a code-quality issue, not just an aesthetic one: it means the change doesn't actually look like it belongs to this product.
+
+- **Use the project's existing design tokens/theme and component library before writing new styling.** If a `Button`, `Card`, or `Input` already exists in `src/components/ui/` (§5), use it — don't hand-roll an equivalent with raw Tailwind classes because it's faster in the moment.
+- **Don't invent a new spacing/color/typography scale ad hoc.** If the project has a theme config (Tailwind config, design tokens file, CSS variables), pull values from it; a one-off `mt-[13px]` or hex color that isn't in the palette is a sign of guessing rather than checking.
+- **Match existing patterns in the surrounding feature**, not a generic "best practice" layout — a new form in the `orders` feature should look like the other forms in `orders`, not like a fresh Tailwind UI tutorial example.
+- Before declaring a UI change done, visually confirm it (see `/skills/feature-development-workflow.md` §6) rather than trusting that reasonable-looking class names produced a reasonable-looking result.

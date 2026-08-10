@@ -76,3 +76,32 @@ Do not access real metadata endpoints during testing/auditing unless explicitly 
 - Debug mode / verbose error pages must be disabled in any environment reachable outside the development team (`/skills/backend-security-review.md` and `/skills/backend-coding-standards.md` §4 on not leaking stack traces).
 - Default credentials (database, admin panels, message brokers) must be changed before any non-local deployment — check `docker-compose.yml`/Helm `values.yaml` defaults specifically, since these are the most common place a default credential quietly ships to a real environment.
 - Databases, caches, and internal admin interfaces should not be directly reachable from the public internet — only through the application layer, enforced at the network/security-group level, not just by "nobody knows the port."
+
+## 7. Transport Layer Security (TLS / mTLS)
+
+`/skills/cryptography-standards.md` §5–6 covers the application-level algorithm/version choice (TLS 1.2+, don't disable certificate validation); this section covers where that gets enforced — or silently weakened — at the infrastructure layer.
+
+- **Terminate TLS with a hardened cipher/protocol configuration** at whatever actually terminates it (ingress controller, load balancer, API gateway) — TLS 1.0/1.1 and weak/export/null ciphers disabled explicitly, not left at a load balancer's permissive-by-default configuration. A network-level scan (`sslyze`/`testssl.sh`/equivalent) against the actual endpoint is what a pentester runs to catch this — code review alone won't, because this configuration usually doesn't live in the application repo at all.
+- **Boundary 2 (service → service) from `/skills/architecture-security-review.md` §1 means TLS internally too**, not just at the public edge — plaintext HTTP between services "because it's inside the cluster/VPC" is a common finding once an attacker has any foothold inside that network. Mutual TLS (mTLS) via a service mesh (Istio/Linkerd) or manually-configured client certificates is the concrete mechanism for authenticating *and* encrypting service-to-service calls, not just encrypting them.
+- **Certificate lifecycle**: automate renewal (cert-manager in Kubernetes, or equivalent) rather than relying on a manual process that fails silently until an outage reveals it; monitor expiry with enough lead time to act.
+- **Don't let a load balancer/ingress silently downgrade** — confirm HTTP→HTTPS redirect is enforced at the edge, not assumed, and that `Strict-Transport-Security` (`/skills/authentication-session-security-standards.md` §5) actually reaches the client on the first response, not just after redirect.
+
+## 8. Object Storage Exposure
+
+A publicly-readable (or worse, publicly-writable) storage bucket is one of the single most common real-world data breaches — and one code review alone won't catch, because the misconfiguration usually lives in cloud console settings or infrastructure-as-code, not application code.
+
+```text
+❌ Bucket policy/ACL grants public read (or "authenticated users" meaning
+   any AWS/GCP account anywhere, not "authenticated to this application")
+❌ Object storage used for anything beyond public static assets without
+   confirming the bucket's default is actually private
+✅ Default-private bucket; access only via the application layer, which
+   enforces the same authorization check as any other resource (§6, IDOR)
+✅ Time-limited, single-purpose pre-signed URLs for direct client upload/download,
+   scoped to one object and a short expiry — not a long-lived or wildcard-path credential
+```
+
+- Treat every bucket/container as private by default; public read is an explicit, reviewed exception for genuinely public assets only (marketing images, public downloads) — never for anything containing user data.
+- If clients upload/download directly to storage (bypassing the application server for large files), use short-lived pre-signed URLs scoped to one object, not a shared long-lived credential or an overly broad path prefix.
+- Apply the tenant-prefixed path discipline from `/skills/multi-tenancy-security-standards.md` §4 regardless of bucket-level ACLs — defense in depth, not a substitute for the ACL being correct.
+- Scan for open buckets as part of the CI/infra pipeline (cloud-provider-native tooling, or a general IaC scanner — see `/skills/artifacts/ci-quality-gates.md`) rather than relying on manual console review to catch a misconfiguration before it ships.

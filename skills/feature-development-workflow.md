@@ -45,6 +45,8 @@ Read the actual frontend and backend code relevant to the requirement before pro
 
 List out the concrete files/modules identified — this list feeds directly into the plan.
 
+**If this is a bug fix rather than new behavior**, don't stop at reading source and guessing — reproduce the actual failure and trace it to its root cause first. See `/skills/systematic-debugging.md`; its output (the identified root cause) is what step 3's plan should describe fixing, not the reported symptom.
+
 ### 3. Plan
 
 Produce a change plan and present it to the user before writing any code:
@@ -89,6 +91,7 @@ Once approved, implement following the relevant skills for what's being touched:
 | Schema changes | `/skills/database-migration-standards.md` |
 | Non-REST protocol work (GraphQL, gRPC, SOAP, WebSockets, SSE, async messaging, webhooks) | See "Protocols & Integration" in `/AGENTS.md` for the specific file |
 | Concurrency, async processing, scheduled jobs, external-call retries, caching | `/skills/resilience-standards.md` |
+| A fix attempt fails, or the root cause isn't yet certain | `/skills/systematic-debugging.md` |
 | Commit/PR | `/skills/git-commit-pr-standards.md` |
 
 All apply `/skills/code-review-standards.md` (SOLID, DRY, YAGNI, anti-patterns) throughout, not as an afterthought.
@@ -116,6 +119,11 @@ Before declaring the work done, review the diff against:
 - `/skills/architecture-security-review.md` — only if the change introduces a new trust boundary, new integration, or touches auth/secrets
 - `/skills/testing-overview.md` §5 (CI gate policy) — confirm tests actually pass, coverage thresholds met
 
+**Verification-before-completion:** "confirm tests pass" means the actual test/build command was run in this session and its real output was read — not that it *should* pass based on reading the code. Before declaring done:
+- Paste or reference the real output of the actual command (`./gradlew test`/`mvn test`, `npm test`, `npm run build`, `npm run lint`, `tsc --noEmit`) — a claim of "tests pass" with no command actually having been run this session is not verification, it's a guess.
+- If a test fails and the fix isn't immediately obvious, switch to `/skills/systematic-debugging.md` rather than iterating blindly on plausible changes.
+- For a frontend UI change, take a screenshot of the rendered result (e.g. via Playwright, see `/skills/frontend-integration-testing.md` §1) and visually confirm it before declaring done — passing tests confirm behavior, not that the UI actually looks right.
+
 Log any security findings in `/skills/artifacts/security-review-checklist.md`. Confirm `/skills/artifacts/definition-of-done.md` criteria are met before considering the task complete.
 
 ## Non-Negotiable Rules (repeated from AGENTS.md — enforced here specifically)
@@ -124,3 +132,4 @@ Log any security findings in `/skills/artifacts/security-review-checklist.md`. C
 2. Never skip the Gate in step 4. No exceptions for "it's a small change" — small changes get a small, fast plan, not a skipped gate.
 3. Self-review (step 6) happens before declaring done, not after the user finds an issue.
 4. Never expand the diff beyond what the approved plan described — see Change Scope Discipline above. If mid-implementation you discover the plan needs to grow, go back to the user rather than silently widening the change.
+5. Never declare a task done on the basis of what a command *should* output — run it, in this session, and read the real result. This applies equally to fixing a bug: see `/skills/systematic-debugging.md`'s Three-Strikes Rule before repeating a fourth variant of the same failed fix.

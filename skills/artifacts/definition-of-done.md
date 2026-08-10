@@ -19,6 +19,7 @@ Quick-reference checklist consolidating criteria from every skill in this repo. 
 - [ ] `/skills/artifacts/pr-test-checklist.md` fully filled and passing
 - [ ] Diff coverage meets threshold (`/skills/testing-overview.md` §4)
 - [ ] CI is green — no skipped tests, no red build merged
+- [ ] The test/build command was actually run this session and its real output was read — "should pass" is not a checked box (`/skills/feature-development-workflow.md` §6, verification-before-completion)
 
 ## Security
 

@@ -21,10 +21,29 @@ Every review should at minimum check for these, before moving to stack-specific 
 | A06 | Vulnerable and Outdated Components | Dependencies with known CVEs, unpatched frameworks |
 | A07 | Identification and Authentication Failures | Weak session management, missing MFA where required, predictable tokens |
 | A08 | Software and Data Integrity Failures | Unsigned/unverified deserialization, CI/CD pipeline trusting unverified artifacts |
-| A09 | Security Logging and Monitoring Failures | No audit trail for sensitive actions (login, permission change, data export), secrets logged in plaintext |
+| A09 | Security Logging and Monitoring Failures | No audit trail for sensitive actions (login, permission change, data export), secrets logged in plaintext — see `/skills/observability-standards.md` §6 for the standard to build one against |
 | A10 | Server-Side Request Forgery (SSRF) | Server making requests to attacker-supplied URLs without validation |
 
 This list is the entry point, not the whole review — `/skills/backend-security-review.md` and `/skills/frontend-security-review.md` cover stack-specific issues that sit underneath these categories in more depth.
+
+## 1a. OWASP API Security Top 10 (2023) — For API Surfaces
+
+The Web Top 10 above is the general baseline; when the thing under review is an API (which is most of this stack — REST/GraphQL/gRPC), also check it against the list pentesters actually use for APIs specifically. Most map onto content that already exists elsewhere in this repo under a different name — this table exists so nothing gets missed by only thinking in Web Top 10 terms:
+
+| # | Category | Where it's covered here |
+|---|---|---|
+| API1 | Broken Object Level Authorization (BOLA) | Same as IDOR — `/skills/backend-security-review.md` §6 |
+| API2 | Broken Authentication | `/skills/authentication-session-security-standards.md` |
+| API3 | Broken Object Property Level Authorization | Mass assignment + excessive data exposure — `/skills/backend-security-review.md` §7, §10 |
+| API4 | Unrestricted Resource Consumption | `/skills/api-design-standards.md` §12; rate limiting — `/skills/architecture-security-review.md` §6 |
+| API5 | Broken Function Level Authorization | `/skills/architecture-security-review.md` §2 (authorization architecture) |
+| API6 | Unrestricted Access to Sensitive Business Flows | `/skills/business-logic-security-standards.md` |
+| API7 | Server-Side Request Forgery (SSRF) | `/skills/backend-security-review.md` §22 |
+| API8 | Security Misconfiguration | `/skills/backend-security-review.md` §5; `/skills/deployment-infrastructure-security-standards.md` |
+| API9 | Improper Inventory Management | New — `/skills/api-design-standards.md` §11 |
+| API10 | Unsafe Consumption of APIs | New — `/skills/backend-security-review.md` §24 |
+
+API9 and API10 were genuine gaps (nothing in this repo previously addressed a forgotten old API version being left reachable, or blindly trusting a third party's response) — closed alongside this table.
 
 ## 2. Severity / Triage Classification
 

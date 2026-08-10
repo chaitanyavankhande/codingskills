@@ -17,6 +17,7 @@ If you are asked to perform a standalone security audit/pentest-style review of 
 | Task | Skill file |
 |---|---|
 | Starting any new feature/change from a requirement | `/skills/feature-development-workflow.md` |
+| A test fails, a bug is reported, or behavior doesn't match expectations | `/skills/systematic-debugging.md` |
 | Standalone security audit / pentest-style codebase review | `/skills/security-audit-workflow.md` |
 | Cross-cutting testing rules (pyramid, naming, coverage, CI gates) | `/skills/testing-overview.md` |
 | Backend unit tests (Java/Kotlin) | `/skills/backend-unit-testing.md` |
@@ -59,6 +60,7 @@ These are fill-in templates, not rule files.
 | Per-PR security findings log | `/skills/artifacts/security-review-checklist.md` |
 | Test boilerplate snippets per stack | `/skills/artifacts/test-boilerplate-snippets.md` |
 | "Definition of done" quick reference | `/skills/artifacts/definition-of-done.md` |
+| CI tool stack reference (backend + frontend) | `/skills/artifacts/ci-quality-gates.md` |
 
 ## Protocol and Integration Scope
 
@@ -84,6 +86,7 @@ When this repo's own skill files conflict with a generic recommendation from a l
 2. Never skip the plan-approval gate defined in `feature-development-workflow.md`.
 3. Always self-review changes against the relevant security-review file(s) before declaring work done.
 4. When a skill file and this index disagree, the skill file wins — this index only routes, it does not override rules.
+5. Never declare work done, or a bug fixed, based on what a command *should* output — run it in this session and read the real result (`/skills/feature-development-workflow.md` §6; `/skills/systematic-debugging.md` for anything that isn't an obvious one-line fix).
 
 ## Notes for specific tools
 

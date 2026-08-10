@@ -92,3 +92,24 @@ Keep them as separate, clearly-named migration files even when related — a sch
 ## 9. Testing Migrations
 
 Migrations should run against a real database engine, not an in-memory substitute — this is exactly what Testcontainers integration tests are for (`/skills/backend-integration-testing.md` §3). A migration that only ever ran against H2 and never against real Postgres is untested for the engine it will actually run on in production.
+
+## 10. Agent Execution Scope
+
+Every rule above (§1–9) is a prose instruction to whichever agent or developer is writing the migration — nothing stops it from being followed inconsistently across a long session. Where the coding tool in use supports it, scope down *who's allowed to write migrations* rather than relying solely on the main session remembering these rules unsupervised:
+
+```markdown
+---
+name: db-migrator
+description: Use when a schema change is needed. Adds a new Flyway/Liquibase file following /skills/database-migration-standards.md, never edits an existing one, runs the migration against a Testcontainers-backed test DB, runs tests.
+tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
+---
+You are a careful database migrator. Follow /skills/database-migration-standards.md exactly:
+1. Inspect the migration directory to find the latest version number.
+2. Create a new, correctly-named migration file — never modify an existing one (§2).
+3. Apply zero-downtime patterns for anything not purely additive (§3, §4).
+4. Run the migration against a real database engine and run the test suite (§9).
+5. Summarize the change with rollback notes (§6) for the human reviewer.
+```
+
+(Claude Code's `.claude/agents/db-migrator.md` shown above as a concrete example — the same idea of a narrowly-scoped, restricted-permission execution path applies to any tool that supports it, e.g. a dedicated Cursor rule scoped to `db/migrations/**` or a separate CI job that's the only thing with write access to the migration directory.) This is the same least-privilege principle as `/skills/architecture-security-review.md` §3a applied to *what code changes are allowed to happen*, not just *what data can be read* — a risky class of change gets a narrower, more supervised execution path instead of blanket trust in the main session.

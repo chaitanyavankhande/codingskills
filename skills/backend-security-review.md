@@ -1,6 +1,6 @@
 ---
 name: backend-security-review
-description: Use when reviewing Java/Kotlin/Groovy or Spring Boot backend code for security vulnerabilities — insecure deserialization, SpEL injection, actuator exposure, Spring Security misconfiguration, SQL/LDAP/command/template injection, CSRF, path traversal, file upload/download, log injection, open redirect, ReDoS, SSRF, dependency CVEs. Trigger whenever the user asks for a security review of backend/API code.
+description: Use when reviewing Java/Kotlin/Groovy or Spring Boot backend code for security vulnerabilities — insecure deserialization, SpEL injection, actuator exposure, Spring Security misconfiguration, SQL/LDAP/command/template injection, CSRF, path traversal, file upload/download, log injection, open redirect, ReDoS, SSRF, HTTP parameter pollution, unsafe consumption of third-party API/webhook responses, dependency CVEs. Trigger whenever the user asks for a security review of backend/API code.
 ---
 
 # Backend Security Review (Java / Kotlin / Groovy / Spring)
@@ -91,6 +91,25 @@ http.authorizeHttpRequests(auth -> auth
 
 Also check: CORS configuration (`allowedOrigins("*")` combined with `allowCredentials(true)` is invalid and a red flag if present), and that method-level `@PreAuthorize`/`@Secured` checks actually exist on sensitive endpoints — not just relying on URL-pattern-based rules that a new controller could accidentally bypass.
 
+```java
+// ❌ Looks like it validates origins, but reflecting the request's Origin back
+// unconditionally is functionally identical to allowedOrigins("*") + credentials —
+// a literal-"*" check alone won't catch this pattern
+@Bean
+CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration config = new CorsConfiguration();
+    config.setAllowedOriginPatterns(List.of("*")); // reflects any Origin sent
+    config.setAllowCredentials(true);
+    ...
+}
+
+// ✅ Explicit allow-list, not a pattern that matches everything
+config.setAllowedOrigins(List.of("https://app.example.com", "https://admin.example.com"));
+config.setAllowCredentials(true);
+```
+
+`allowedOriginPatterns` (or hand-rolled code that reflects the `Origin` header into `Access-Control-Allow-Origin`) is the pattern to specifically look for — it doesn't contain a literal `"*"` string anywhere, so a naive text search for wildcard CORS misses it, but it grants exactly the same cross-origin credentialed access to any site on the internet.
+
 ## 6. Broken Access Control / IDOR (CWE-639, CWE-862)
 
 ```java
@@ -142,6 +161,23 @@ public UserResponse createUser(@RequestBody @Valid CreateUserRequest request) {
 - Run dependency scanning (OWASP Dependency-Check, Snyk, or GitHub Dependabot) as part of CI, not as an ad-hoc manual step.
 - Flag any dependency with a known Critical/High CVE and no available patch as a blocker, not a "note for later."
 - Pin Spring Boot/Spring Security to a currently-patched minor version — security patches in this ecosystem are frequent and matter.
+
+**Dependency confusion / substitution attacks** are a distinct risk from a CVE in a legitimate dependency — this is an attacker getting a *malicious* package resolved and pulled in instead of the intended one:
+
+```xml
+<!-- ❌ An internal/private artifact name (com.company:internal-utils) resolved
+     from a repository configuration that also checks public Maven Central —
+     if no same-named public package exists yet, an attacker can publish one
+     with a higher version number and have it win resolution -->
+<dependency>
+    <groupId>com.company</groupId>
+    <artifactId>internal-utils</artifactId>
+</dependency>
+```
+
+- Internal/private artifact groupIds/namespaces should resolve only from a private, authenticated repository — never fall through to a public repository as a secondary source for a name that's meant to be internal-only.
+- Pin exact versions (or use a lockfile-equivalent/dependency-verification metadata) rather than version ranges, so a newly-published malicious version can't be silently pulled in on the next build.
+- Be wary of a new dependency that's a near-identical name to a well-known package (typosquatting) — verify the actual maintainer/publisher and download count before adding it, same diligence as `/skills/backend-coding-standards.md` §13.
 
 ## 10. Sensitive Data Exposure
 
@@ -327,3 +363,45 @@ if (!allowedHosts.contains(URI.create(url).getHost())) {
 ```
 
 Check every `RestTemplate`/`WebClient`/raw `HttpClient`/`URL.openStream()` call for a URL that traces back to request input — directly (a "fetch this URL" feature) or indirectly (image/URL-preview fetching, PDF generation pulling remote resources, webhook target URLs, "import from URL" features). Block loopback, link-local, and private IP ranges at the network/validation layer, not just by string-matching `localhost`. For the cloud-metadata-endpoint-specific angle and network-level mitigations, see `/skills/deployment-infrastructure-security-standards.md` §5.
+
+## 23. HTTP Parameter Pollution (HPP)
+
+```java
+// ❌ A request arriving as ?role=user&role=admin — which value does this bind to?
+// Spring's @RequestParam binds the FIRST occurrence by default, but an upstream
+// proxy/WAF/cache may inspect (or a downstream service may bind) the LAST —
+// a mismatch between layers is exactly what an attacker exploits
+@GetMapping("/profile")
+public ProfileResponse getProfile(@RequestParam String role) { ... }
+
+// ✅ Explicitly bind and validate as a single expected value; if multiple values
+// are ever legitimate, bind as a List and validate the full set deliberately
+// rather than relying on "whichever one the framework happens to pick"
+@GetMapping("/profile")
+public ProfileResponse getProfile(@RequestParam @Pattern(regexp = "user|admin|guest") String role) {
+    // still re-verify authorization server-side regardless of what this claims (§6)
+}
+```
+
+The risk isn't the duplicate parameter itself — it's that different layers in the request path (CDN/WAF, reverse proxy, Spring's `HandlerMethodArgumentResolver`, and any downstream service the request is forwarded to) can each pick a *different* one of the duplicated values, so a check performed against one layer's interpretation doesn't hold for another's. This matters most on authorization-relevant parameters (role, tenant ID, amount) and anywhere a WAF rule is expected to inspect the "real" value. Prefer rejecting duplicate parameters outright for security-sensitive fields over relying on a specific binding order.
+
+## 24. Unsafe Consumption of Third-Party APIs and Webhook Payloads
+
+Input validation discipline (this file, throughout) is usually framed around *inbound requests from users* — but a response from a third-party API, a webhook payload, or data pulled from an external feed is exactly as untrusted, and is easy to forget precisely because the call was initiated by your own server.
+
+```java
+// ❌ Trusting a third-party response's shape and following a URL/redirect
+// it contains without the same scrutiny given to user input
+var response = restClient.get().uri(partnerApiUrl).retrieve().body(PartnerResponse.class);
+imageService.fetch(response.thumbnailUrl()); // SSRF if the partner (or a compromised
+                                              // partner account/MITM) controls this URL
+
+// ✅ Treat third-party response fields the same as any other untrusted input —
+// validate shape/type/range, and re-apply the SSRF allow-list (§22) to any URL
+// received from a third party, not just URLs supplied directly by the end user
+if (!allowedThumbnailHosts.contains(URI.create(response.thumbnailUrl()).getHost())) {
+    throw new DisallowedUrlException(response.thumbnailUrl());
+}
+```
+
+Concretely: validate/deserialize third-party responses against a strict expected schema (don't trust an undocumented extra field to be harmless — see insecure deserialization, §3), re-apply SSRF/path-traversal allow-listing to any URL or file path *received from* a third party (not just ones supplied directly by an end user — a compromised or malicious upstream partner is the same threat model), and apply the same signature/authenticity verification to inbound webhooks as `/skills/webhook-standards.md` §2 specifies before acting on their contents. A dependency on a third party doesn't relocate the trust boundary — it just moves who's on the other side of it (see `/skills/architecture-security-review.md` §1).

@@ -46,6 +46,8 @@ Propagate deadlines across service hops where it makes sense (a downstream call 
 
 Authenticate service-to-service calls the same as any trust boundary crossing (`/skills/architecture-security-review.md` §1, Boundary 2) — mTLS or signed service tokens, not "reachable only inside the cluster network" as the sole control. Enforce authorization per-method (interceptor-based) consistently, not ad hoc per handler.
 
+**Server Reflection** (`grpc.reflection.v1.ServerReflection`) is gRPC's equivalent of GraphQL introspection (`/skills/graphql-api-standards.md` §7) — if enabled, it lets any client that can reach the port enumerate every service, method, and message definition without a `.proto` file, turning "obscure but not documented publicly" into a fully self-describing attack surface. Enable it for local development and internal debugging only; disable it in any environment reachable outside the development team, the same discipline as Actuator endpoint exposure (`/skills/backend-security-review.md` §4).
+
 ## 4. Retry Semantics
 
 Apply the same retryable/non-retryable classification as any external call (`/skills/resilience-standards.md` §4) — gRPC status codes make this explicit:
