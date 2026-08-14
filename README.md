@@ -1,65 +1,53 @@
 # codingskills
 
-A portable set of skill files, artifacts, and a router (`AGENTS.md`) that teach an AI coding agent — Claude Code, Codex, Cursor, Cline, Windsurf, OpenHands, or any other tool that can read repo files — how to work in a **Spring Boot / Java / Kotlin** backend and a **React / TypeScript** frontend the way a disciplined senior engineering team would: never assuming a requirement, planning before coding, testing to a real standard, reviewing for design quality, and reviewing for security like someone who has actually broken into applications for a living, not just read a checklist.
+A set of Claude Code skills (`.claude/skills/*/SKILL.md`) that teach Claude how to work in a **Spring Boot / Java / Kotlin** backend and a **React / TypeScript** frontend the way a disciplined senior engineering team would: never assuming a requirement, planning before coding, testing to a real standard, reviewing for design quality, and reviewing for security like someone who has actually broken into applications for a living, not just read a checklist.
 
-This is not a prompt. It's the same kind of artifact a team writes once as an engineering handbook — except every AI coding tool in scope can read it directly, with no tool-specific syntax baked into the canonical content.
+This is not a prompt. It's the same kind of artifact a team writes once as an engineering handbook — except Claude Code discovers and triggers each piece of it automatically, based on what you're actually doing, with no manual lookup required.
 
 ## Why this exists
 
-Point any coding agent at a real codebase with no context and it will write plausible-looking code that quietly violates conventions the team has never had to write down, skip edge cases nobody thought to mention in the prompt, and confidently declare a task "done" without having actually run anything. This repo is the fix: a single, versioned source of truth for how code gets written, tested, and reviewed in this stack, read by the agent before it writes a line.
+Point a coding agent at a real codebase with no context and it will write plausible-looking code that quietly violates conventions the team has never had to write down, skip edge cases nobody thought to mention in the prompt, and confidently declare a task "done" without having actually run anything. This repo is the fix: a versioned set of skills for how code gets written, tested, and reviewed in this stack, triggered automatically before Claude writes a line.
 
 ## Architecture
 
-One canonical content file per skill lives in `/skills/`. `AGENTS.md` at the repo root is the universal router — a table mapping "what are you doing" to "which file to read" — read by every tool as a fallback, and as the *primary* lookup for tools with no native skill auto-triggering.
+Every skill is a self-contained `.claude/skills/<name>/SKILL.md` — YAML frontmatter (`name`, `description`) plus the actual rule content. Claude Code scans this directory continuously; when a task matches a skill's `description`, Claude pulls that skill's full content into context on its own, no restart and no manual invocation required (though `/<name>` also works directly).
 
 ```
-/skills/                    canonical content — single source of truth per topic
-  artifacts/                fill-in templates the agent produces, not instructions it follows
-AGENTS.md                   root router: task → skill file, read by every tool
+.claude/skills/<name>/SKILL.md    each skill: frontmatter + rule content, self-contained
+CLAUDE.md                         project-wide context: stack, non-negotiable rules, trusted-source order
 ```
 
-Tools with native skill/rule discovery (`.claude/skills/*/SKILL.md`, `.cursor/rules/*.mdc`) get thin pointer files back to the same canonical content — nothing is ever duplicated across tools. See `project-plan-skill-files.md` for the full rationale and every round of additions this repo has gone through.
-
-## Quick start per tool
-
-| Tool | How it finds this content | Setup |
-|---|---|---|
-| Claude Code | `.claude/skills/*/SKILL.md` (auto-triggered) | Point a session at this repo; `AGENTS.md` works as fallback context even before pointer files exist |
-| Cursor | `.cursor/rules/*.mdc` (auto-triggered) | Same as above |
-| Codex CLI | `AGENTS.md` (reads the whole file) | Point Codex at this repo — no setup needed |
-| Cline / Continue.dev / Windsurf / OpenHands / others | No auto-trigger — reads on request | Instruct the tool to read `AGENTS.md` first, or reference it directly in your prompt |
-
-Every tool converges on the same rules regardless of discovery mechanism — there is exactly one version of "how do we write a controller" or "how do we review for SQL injection," not one per tool.
+There's no router table and no build step — auto-trigger *is* the lookup mechanism. `CLAUDE.md` holds only what has to be true regardless of which skill is active (the stack, a handful of non-negotiable rules, source-authority order for anything no skill covers).
 
 ## Start here
 
-- **New feature or bug fix?** Start with [`skills/feature-development-workflow.md`](skills/feature-development-workflow.md) — the entry point for anything driven by a requirement. It sequences every other skill, enforces a hard plan-approval gate before any code is written, and requires actual command output (not a claim) before declaring work done.
-- **Something broken?** [`skills/systematic-debugging.md`](skills/systematic-debugging.md) — reproduce, isolate the true root cause, fix, verify, with a three-strikes rule for when a fix keeps not working.
-- **Standalone security audit, not a PR review?** [`skills/security-audit-workflow.md`](skills/security-audit-workflow.md) — pentest-style methodology: attack-surface mapping, trust-boundary mapping, evidence-based findings with confidence and severity, attack-chain correlation.
+- **New feature or bug fix?** Trigger the [`feature-development-workflow`](.claude/skills/feature-development-workflow/SKILL.md) skill — the entry point for anything driven by a requirement. It sequences every other skill, enforces a hard plan-approval gate before any code is written, and requires actual command output (not a claim) before declaring work done.
+- **Something broken?** [`systematic-debugging`](.claude/skills/systematic-debugging/SKILL.md) — reproduce, isolate the true root cause, fix, verify, with a three-strikes rule for when a fix keeps not working.
+- **Standalone security audit, not a PR review?** [`security-audit-workflow`](.claude/skills/security-audit-workflow/SKILL.md) — pentest-style methodology: attack-surface mapping, trust-boundary mapping, evidence-based findings with confidence and severity, attack-chain correlation.
 
-Everything else is consulted as the task at hand requires it — `AGENTS.md`'s Skill Index table is the full lookup.
+Everything else triggers on its own as the task at hand requires it — see `CLAUDE.md` for the short list of skills worth knowing by name.
 
 ## What's covered
 
-**Orchestration** — `feature-development-workflow.md`, `systematic-debugging.md`
+**Orchestration** — `feature-development-workflow`, `systematic-debugging`
 
-**Testing** — `testing-overview.md` (pyramid, coverage thresholds, CI gate policy), `backend-unit-testing.md` (JUnit5/Mockito/MockK), `backend-integration-testing.md` (Testcontainers, test slices), `frontend-unit-testing.md` (RTL, MSW), `frontend-integration-testing.md` (Playwright/Cypress e2e)
+**Testing** — `testing-overview` (pyramid, coverage thresholds, CI gate policy), `backend-unit-testing` (JUnit5/Mockito/MockK), `backend-integration-testing` (Testcontainers, test slices), `frontend-unit-testing` (RTL, MSW), `frontend-integration-testing` (Playwright/Cypress e2e)
 
-**Coding standards** — `backend-coding-standards.md` (layering with mechanical ArchUnit enforcement, DI, DTOs, exceptions, money/date-time handling), `frontend-coding-standards.md` (component structure, state management, hooks, type safety, design-consistency guardrails against generic AI-generated UI)
+**Coding standards** — `backend-coding-standards` (layering with mechanical ArchUnit enforcement, DI, DTOs, exceptions, money/date-time handling, transaction boundaries and `@Transactional` pitfalls like proxy self-invocation), `frontend-coding-standards` (component structure, state management, hooks, type safety, design-consistency guardrails against generic AI-generated UI, accessibility to WCAG 2.2 AA)
 
-**Code quality** — `code-review-standards.md` (SOLID, design patterns and their common misfires, DRY/Rule of Three, YAGNI, anti-patterns) — language-agnostic, referenced by both coding-standards files rather than duplicated
+**Code quality** — `code-review-standards` (SOLID, design patterns and their common misfires, DRY/Rule of Three, YAGNI, anti-patterns) — language-agnostic, referenced by both coding-standards skills rather than duplicated
 
-**API & data** — `api-design-standards.md` (REST conventions, API inventory hygiene, resource-consumption limits), `database-migration-standards.md` (Flyway/Liquibase, zero-downtime patterns, least-privilege agent execution scope for schema changes), `git-commit-pr-standards.md`
+**API & data** — `api-design-standards` (REST conventions, API inventory hygiene, resource-consumption limits), `database-migration-standards` (Flyway/Liquibase, zero-downtime patterns, least-privilege agent execution scope for schema changes), `git-commit-pr-standards`
 
-**Production operations** — `resilience-standards.md`, `observability-standards.md` (logging/metrics/tracing/health/shutdown, plus security audit logging), `performance-standards.md`
+**Production operations** — `resilience-standards`, `observability-standards` (logging/metrics/tracing/health/shutdown, plus security audit logging), `performance-standards`
 
-**Protocols & integration** — `messaging-standards.md` (Kafka/RabbitMQ, plus broker access control), `webhook-standards.md`, `websocket-standards.md` (including Cross-Site WebSocket Hijacking), `server-sent-events-standards.md`, `graphql-api-standards.md`, `grpc-standards.md`, `soap-integration-standards.md` — trigger only for the protocol actually in use; the core stack is REST
+**Protocols & integration** — `messaging-standards` (Kafka/RabbitMQ, plus broker access control), `webhook-standards`, `websocket-standards` (including Cross-Site WebSocket Hijacking), `server-sent-events-standards`, `graphql-api-standards`, `grpc-standards`, `soap-integration-standards` — trigger only for the protocol actually in use; the core stack is REST
 
-**Security review** — `security-review-overview.md` (OWASP Top 10 *and* OWASP API Security Top 10 baselines, severity/confidence triage, CWE referencing), `backend-security-review.md` (24 vulnerability classes from SQL injection through HTTP parameter pollution and unsafe consumption of third-party APIs), `frontend-security-review.md`, `architecture-security-review.md` (trust boundaries, STRIDE, AI-agent credential scope)
+**Security review** — `security-review-overview` (OWASP Top 10 *and* OWASP API Security Top 10 baselines, severity/confidence triage, CWE referencing), `backend-security-review` (24 vulnerability classes from SQL injection through HTTP parameter pollution and unsafe consumption of third-party APIs), `frontend-security-review`, `architecture-security-review` (trust boundaries, STRIDE, AI-agent credential scope)
 
-**Deep security coverage** — `security-audit-workflow.md`, `authentication-session-security-standards.md`, `cryptography-standards.md`, `multi-tenancy-security-standards.md`, `business-logic-security-standards.md`, `deployment-infrastructure-security-standards.md` (containers, Kubernetes, CI/CD, cloud IAM, TLS/mTLS, object storage exposure)
+**Deep security coverage** — `security-audit-workflow`, `authentication-session-security-standards`, `cryptography-standards`, `multi-tenancy-security-standards`, `business-logic-security-standards`, `deployment-infrastructure-security-standards` (containers, Kubernetes, CI/CD, cloud IAM, TLS/mTLS, object storage exposure)
 
-**Artifacts** (`skills/artifacts/`) — fill-in templates the agent produces, not rules it follows: `pr-test-checklist.md`, `security-review-checklist.md`, `test-boilerplate-snippets.md`, `definition-of-done.md`, `ci-quality-gates.md` (the concrete SAST/DAST/supply-chain tool stack behind every mechanically-enforced rule above)
+**Artifacts** — fill-in templates Claude produces, not rules it follows: `pr-test-checklist`, `security-review-checklist`, `test-boilerplate-snippets`, `definition-of-done`, `ci-quality-gates` (the concrete SAST/DAST/supply-chain tool stack behind every mechanically-enforced rule above)
 
 ## Security posture
 
@@ -67,13 +55,17 @@ The security content here goes beyond a secure-coding checklist. It was built, t
 
 ## Extending this repo
 
-One canonical file per skill, always. Before adding content:
+One skill owns each topic, always. Before adding content:
 
-1. Check whether it belongs in an existing file first — most genuinely new content extends a file that already owns that topic rather than needing a new one.
-2. If it's a large, coherent cluster with no existing home, it earns a new file — indexed in `AGENTS.md`'s Skill Index and, if it's a fill-in template rather than a rule, in the Artifact Templates table.
-3. Cross-reference instead of duplicating — if two files would otherwise repeat the same rule, one owns it and the other links to it.
+1. Check whether it belongs in an existing skill first — most genuinely new content extends a skill that already owns that topic rather than needing a new one.
+2. If it's a large, coherent cluster with no existing home, it earns a new skill — create `.claude/skills/<name>/SKILL.md` directly, with a specific `description` that names its trigger conditions (that field is the entire routing mechanism now — a vague description means Claude won't reliably find it).
+3. Cross-reference instead of duplicating — if two skills would otherwise repeat the same rule, one owns it and the other links to it by name.
 4. Log the change in `project-plan-skill-files.md`, matching the existing round-by-round changelog format — what was added, why, and what was explicitly considered and rejected.
 
 ## Full history
 
 `project-plan-skill-files.md` has the complete build history: the original design decisions, every round of additions since, and the reasoning behind each one — read it before assuming something is missing.
+
+## Going back to a multi-tool setup
+
+This repo used to support Codex, Cursor, Cline, Windsurf, and OpenHands too, via a portable `/skills/` + `AGENTS.md` router that generated this Claude-specific output rather than being hand-maintained directly (`project-plan-skill-files.md` round 7 has the full history). If that's ever wanted again, `converting-to-generic-setup.md` is a tested, step-by-step procedure for reconstructing it from whatever this setup has grown into by then — including the generator script's exact source, which isn't recoverable from git.
