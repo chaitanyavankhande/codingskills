@@ -1,11 +1,13 @@
 ---
 name: feature-development-workflow
-description: Use at the START of any new feature, bug fix, or change request driven by a business requirement — before writing any code. Governs the end-to-end process: understand the requirement, ask clarifying questions instead of assuming, investigate the existing frontend/backend code, produce a change plan, STOP for explicit user approval, then implement using the coding/testing/security skills, then self-review. Trigger this whenever the user describes a feature, bug, or requirement in prose rather than asking for a specific isolated code snippet.
+description: Use at the START of any change to existing production code that carries risk — anything touching code that other code depends on, spanning more than one file or layer, changing an API/schema/contract/shared component, or leaving any requirement question unanswered. Governs the end-to-end process: understand the requirement, ask clarifying questions instead of assuming, investigate the existing frontend/backend code and what depends on it (see change-impact-analysis), produce a change plan, STOP for explicit user approval, then implement using the coding/testing/security skills, then self-review. Skip it only for genuinely self-contained work with nothing to clarify and nothing depending on it — an isolated snippet, a single new file, a comment/format/copy edit, or a question about code — which goes straight to the relevant coding-standards skill.
 ---
 
 # Feature Development Workflow
 
 This is a **process skill**, not a technical-reference skill — it doesn't contain testing/coding/security rules itself, it sequences the other skills at the right stage and enforces two non-negotiable gates. Claude Code discovers and triggers the other skills it calls into natively; see `/CLAUDE.md` for the non-negotiable rules and stack context that apply throughout.
+
+**When this applies:** any change that touches existing code other code depends on, spans more than one file or layer, changes a contract (API, schema, event, shared component), or has an unresolved requirement question. Genuinely self-contained work — one new file, an isolated snippet, a copy/comment/format edit — doesn't need this process at all. But once it *does* apply, "it's a small change" is not grounds for skipping any step: small changes get a small, fast plan, not a skipped gate (Rule 2).
 
 ## The Process
 
@@ -42,6 +44,7 @@ Read the actual frontend and backend code relevant to the requirement before pro
 - Find the exact files/modules/functions that will need to change.
 - Understand existing patterns already in use in this area of the codebase (don't introduce a new pattern where a consistent one already exists — see `/.claude/skills/code-review-standards/SKILL.md` on consistency).
 - Identify what the change touches: API contract? Database schema? Both frontend and backend? Existing tests that will need updating?
+- Identify what depends on the code you're about to change — callers, implementations/overrides, tests, serialized consumers, config keys. Use `/.claude/skills/change-impact-analysis/SKILL.md`: it runs in a forked read-only subagent and returns a short blast-radius report, so the searching costs this session almost nothing. Its findings belong in the plan below — a dependent discovered *after* the gate is a plan that has to be re-approved, not a diff you quietly widen.
 
 List out the concrete files/modules identified — this list feeds directly into the plan.
 
@@ -64,6 +67,7 @@ Produce a change plan and present it to the user before writing any code:
 **API changes:** [new/changed endpoints, request/response shape — see /.claude/skills/api-design-standards/SKILL.md]
 **Database changes:** [new columns/tables, migration needed — see /.claude/skills/database-migration-standards/SKILL.md]
 **Test impact:** [what needs unit/integration test coverage — see /.claude/skills/testing-overview/SKILL.md]
+**Impact / dependents:** [call sites and consumers that must change with this, per /.claude/skills/change-impact-analysis/SKILL.md — or "none outside the files above"]
 **Open questions / assumptions:** [anything still uncertain, called out explicitly]
 ```
 
@@ -109,6 +113,8 @@ Every changed line must trace back to the approved plan from step 3. Before fina
 
 This isn't about writing less code for its own sake — it's about the diff matching the approved plan exactly, with no passenger changes riding along. A reviewer approving the plan in step 4 didn't approve a surprise rename in an unrelated file.
 
+**Obligatory edits are not passengers.** If `/.claude/skills/change-impact-analysis/SKILL.md` shows a call site that won't compile or will silently misbehave after this change, updating it isn't diff expansion — it's the change's real size, and leaving it out ships something broken. Two limits still bind: adapt those dependents **mechanically only** (no renaming, restructuring, or cleanup while you're in the file — those are still passengers), and if the dependents weren't in the approved plan's **Impact / dependents** field, Rule 4 applies — state the delta and get approval, don't absorb it silently.
+
 ### 6. Self-Review
 
 Before declaring the work done, review the diff against:
@@ -123,6 +129,7 @@ Before declaring the work done, review the diff against:
 - Paste or reference the real output of the actual command (`./gradlew test`/`mvn test`, `npm test`, `npm run build`, `npm run lint`, `tsc --noEmit`) — a claim of "tests pass" with no command actually having been run this session is not verification, it's a guess.
 - If a test fails and the fix isn't immediately obvious, switch to `/.claude/skills/systematic-debugging/SKILL.md` rather than iterating blindly on plausible changes.
 - For a frontend UI change, take a screenshot of the rendered result (e.g. via Playwright, see `/.claude/skills/frontend-integration-testing/SKILL.md` §1) and visually confirm it before declaring done — passing tests confirm behavior, not that the UI actually looks right.
+- If the change modified existing code that had dependents (`/.claude/skills/change-impact-analysis/SKILL.md`), run the **full** backend and frontend suites, not only the tests covering the files you touched — a change whose blast radius extends past the diff is precisely the case a scoped test run cannot clear. If the full suite is genuinely too slow to run here, run every suite covering the dependents named in the impact report, and state which you ran and which you skipped. Never report a green build you didn't actually run.
 
 Log any security findings in `/.claude/skills/security-review-checklist/SKILL.md`. Confirm `/.claude/skills/definition-of-done/SKILL.md` criteria are met before considering the task complete.
 

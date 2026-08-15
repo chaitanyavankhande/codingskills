@@ -19,6 +19,7 @@ Quick-reference checklist consolidating criteria from every skill in this repo. 
 - [ ] Diff contains no unrelated refactoring, renaming, or reformatting (`/.claude/skills/feature-development-workflow/SKILL.md` — Change Scope Discipline)
 - [ ] No unresolved `any` types (frontend) or raw/unchecked types (backend) without justification
 - [ ] Transaction boundaries reviewed if the change spans multiple writes (`/.claude/skills/backend-coding-standards/SKILL.md` §14); UI changes meet accessibility standards (`/.claude/skills/frontend-coding-standards/SKILL.md` §12)
+- [ ] Dependents of any modified existing code were identified before editing, and every one that had to change is in this diff (`/.claude/skills/change-impact-analysis/SKILL.md`)
 
 ## Testing
 
@@ -26,6 +27,7 @@ Quick-reference checklist consolidating criteria from every skill in this repo. 
 - [ ] Diff coverage meets threshold (`/.claude/skills/testing-overview/SKILL.md` §4)
 - [ ] CI is green — no skipped tests, no red build merged
 - [ ] The test/build command was actually run this session and its real output was read — "should pass" is not a checked box (`/.claude/skills/feature-development-workflow/SKILL.md` §6, verification-before-completion)
+- [ ] Full test suite run this session — or, if it was too slow, every suite covering the dependents named in the impact report, with the skipped scope stated explicitly
 
 ## Security
 

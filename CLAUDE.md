@@ -11,6 +11,7 @@ This repository is a set of Claude Code skills (`.claude/skills/*/SKILL.md`) tha
 - **New feature or bug fix, driven by a requirement?** The `feature-development-workflow` skill governs the entire process end to end — understand, investigate, plan, a hard approval gate before any code is written, implement, self-review. Trigger it first, before writing code.
 - **Standalone security audit, not a single PR's diff?** The `security-audit-workflow` skill governs that process end to end instead.
 - **A bug or unexpected test failure?** The `systematic-debugging` skill governs root-causing before fixing.
+- **About to modify existing code that other code calls?** The `change-impact-analysis` skill maps the dependents before you edit. It runs in a forked read-only subagent and returns a short report, so it's cheap enough to run by default on anything that isn't a brand-new file.
 
 Everything else — coding standards, testing, API design, protocol-specific rules, the full security-review suite — is a skill Claude triggers automatically when the task at hand matches its description. There's no manual index to consult; if a skill doesn't fire when it should, ask for it by name.
 
@@ -39,3 +40,4 @@ When a skill's own content conflicts with a generic recommendation from a lower-
 3. Always self-review changes against the relevant security-review skill(s) before declaring work done.
 4. When a skill's own content and this file disagree, the skill wins — this file sets baseline project context, it does not override a skill's specific guidance.
 5. Never declare work done, or a bug fixed, based on what a command *should* output — run it in this session and read the real result (the `feature-development-workflow` skill §6; the `systematic-debugging` skill for anything that isn't an obvious one-line fix).
+6. Never modify existing code that other code depends on without first knowing what depends on it — the `change-impact-analysis` skill. "The build is green" is not that knowledge: reflection, serialized data, and in-flight messages have no compiler.

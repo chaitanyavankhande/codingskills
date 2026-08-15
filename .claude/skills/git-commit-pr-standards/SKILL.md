@@ -90,6 +90,8 @@ feat(orders): add idempotency key support to payment endpoint
 
 This mirrors `/.claude/skills/pr-test-checklist/SKILL.md` — fill both, don't treat them as duplicates of each other (the checklist is the detailed per-test-type verification; this is the PR-level summary).
 
+Fill `## Breaking changes` from an actual impact analysis, not from memory — `/.claude/skills/change-impact-analysis/SKILL.md` §4 is what determines whether a change *is* breaking. Writing "None" is a claim that consumers outside this repo were considered and cleared, not that none came to mind.
+
 ## 6. PR Size
 
 Keep PRs reviewable — a rough guideline of **under ~400 lines changed** (excluding generated/lockfile diffs) is a useful trigger to ask "should this be split?" It's a guideline, not a hard block: a large but mechanical rename is different from a large PR mixing five unrelated concerns. If a PR is large because it bundles unrelated changes, split it; if it's large because the change is genuinely one cohesive unit, say so in the description rather than force-splitting artificially.

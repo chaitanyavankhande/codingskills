@@ -24,12 +24,13 @@ There's no router table and no build step — auto-trigger *is* the lookup mecha
 - **New feature or bug fix?** Trigger the [`feature-development-workflow`](.claude/skills/feature-development-workflow/SKILL.md) skill — the entry point for anything driven by a requirement. It sequences every other skill, enforces a hard plan-approval gate before any code is written, and requires actual command output (not a claim) before declaring work done.
 - **Something broken?** [`systematic-debugging`](.claude/skills/systematic-debugging/SKILL.md) — reproduce, isolate the true root cause, fix, verify, with a three-strikes rule for when a fix keeps not working.
 - **Standalone security audit, not a PR review?** [`security-audit-workflow`](.claude/skills/security-audit-workflow/SKILL.md) — pentest-style methodology: attack-surface mapping, trust-boundary mapping, evidence-based findings with confidence and severity, attack-chain correlation.
+- **About to change existing code something else calls?** [`change-impact-analysis`](.claude/skills/change-impact-analysis/SKILL.md) — maps every dependent before you edit and returns a short blast-radius report with an explicit verdict. Triage-first: it classifies what the compiler will catch for free and spends search budget only on the silent breakage a green build hides.
 
 Everything else triggers on its own as the task at hand requires it — see `CLAUDE.md` for the short list of skills worth knowing by name.
 
 ## What's covered
 
-**Orchestration** — `feature-development-workflow`, `systematic-debugging`
+**Orchestration** — `feature-development-workflow`, `systematic-debugging`, `change-impact-analysis` (maps what depends on the code you're about to change; runs in a forked read-only subagent so the search costs the calling session almost nothing)
 
 **Testing** — `testing-overview` (pyramid, coverage thresholds, CI gate policy), `backend-unit-testing` (JUnit5/Mockito/MockK), `backend-integration-testing` (Testcontainers, test slices), `frontend-unit-testing` (RTL, MSW), `frontend-integration-testing` (Playwright/Cypress e2e)
 

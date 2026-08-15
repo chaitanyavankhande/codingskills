@@ -59,6 +59,8 @@ Re-run the exact reproduction from step 1 against the fix. Then add a regression
 
 **Verification means running the actual command and reading its real output — not stating that it should now work.** "This should fix it" is a hypothesis, not a verification. Before declaring a bug fixed or a task done, the exact test/build command must have actually been executed in this session and its real output checked, matching the tightened rule in `/.claude/skills/feature-development-workflow/SKILL.md` §6.
 
+**A root-cause fix has the widest blast radius of any change you make.** Step 3 sends you upstream of the symptom on purpose, which means the code you changed is code everything downstream depends on — the one reproduction you fixed is one consumer of it. Before declaring the bug fixed, check what else depends on what you changed (`/.claude/skills/change-impact-analysis/SKILL.md`) and re-run the full suite, not just the reproduction plus the new regression test. A green reproduction proves you fixed this bug; it does not prove you didn't cause the next one.
+
 ## The Three-Strikes Rule
 
 If three consecutive fix attempts at the same reported symptom have each failed to resolve it, stop iterating on fixes and treat that as a signal, not bad luck:
